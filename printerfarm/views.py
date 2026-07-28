@@ -6,21 +6,8 @@ from .models import Printer, PrintJob, Material
 
 @login_required
 def index(request):
-    """Главная: заказчиков — в кабинет, сотрудников — на обзор."""
+    """Главная: заказчиков — в кабинет, сотрудников — в дашборд оператора."""
     if Customer.objects.filter(user=request.user).exists():
         return redirect('profile')
-
-    printers = Printer.objects.all()
-    active_jobs = PrintJob.objects.filter(status__in=['printing', 'pending']).count()
-    completed_jobs = PrintJob.objects.filter(status='completed').count()
-    materials = Material.objects.all()
-
-    context = {
-        'printers': printers,
-        'printers_count': printers.count(),
-        'active_jobs': active_jobs,
-        'completed_jobs': completed_jobs,
-        'materials': materials,
-        'materials_count': materials.count(),
-    }
-    return render(request, 'printerfarm/index.html', context)
+    # Перенаправляем всех остальных авторизованных (операторы, админы) в дашборд
+    return redirect('operators:operator_dashboard')
