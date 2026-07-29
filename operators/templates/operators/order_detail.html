@@ -70,6 +70,9 @@
       <div class="row"><span class="label">Принтер:</span><span class="value">{{ order.printer.name|default:"Не назначен" }}</span></div>
       <div class="row"><span class="label">Создан:</span><span class="value">{{ order.created_at|date:"d.m.Y H:i" }}</span></div>
       <div class="row"><span class="label">Обновлён:</span><span class="value">{{ order.updated_at|date:"d.m.Y H:i" }}</span></div>
+      {% if order.comment %}
+      <div class="row"><span class="label">Комментарий:</span><span class="value">{{ order.comment }}</span></div>
+      {% endif %}
     </div>
 
     <h2> Файлы заказа</h2>
@@ -77,9 +80,9 @@
       {% if files %}
         {% for file in files %}
         <div class="row">
-          <span class="label">{{ file.original_name }}</span>
+          <span class="label">{{ forloop.counter }}. {{ file.file.name|slice:":-1"|cut:"order_files/"|default:file.file.name }}</span>
           <span class="value">
-            {{ file.file_size|filesizeformat }} — {{ file.uploaded_at|date:"d.m.Y H:i" }}
+            {{ file.uploaded_at|date:"d.m.Y H:i" }}
             <a href="{{ file.file.url }}" download style="color:#58a6ff;">Скачать</a>
           </span>
         </div>
@@ -90,7 +93,7 @@
     </div>
 
     <h2> Редактировать заказ</h2>
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="action" value="update_order">
       <label for="id_status">Статус</label>
@@ -114,6 +117,12 @@
         <option value="{{ printer.id }}" {% if order.printer.id == printer.id %}selected{% endif %}>{{ printer.name }} ({{ printer.model }})</option>
         {% endfor %}
       </select>
+
+      <label for="id_comment">Комментарий</label>
+      <textarea name="comment" id="id_comment" rows="3" style="width:100%; padding:8px 12px; margin-bottom:14px; background:#161b22; border:1px solid #30363d; border-radius:6px; color:#c9d1d9; font-size:14px;">{{ order.comment }}</textarea>
+
+      <label for="id_files">Добавить файлы</label>
+      <input type="file" name="files" id="id_files" multiple style="display:block; margin-bottom:14px; color:#c9d1d9;">
 
       <button type="submit" class="btn btn-primary"> Сохранить изменения</button>
     </form>

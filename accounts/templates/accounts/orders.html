@@ -134,8 +134,8 @@
         <h2>Создать новый заказ</h2>
         <form method="post" class="order-form" enctype="multipart/form-data">
             {% csrf_token %}
-            <label for="description">Описание заказа</label>
-            <textarea name="description" id="description" placeholder="Опишите, что нужно напечатать..." required></textarea>
+            <label for="description">Описание модели</label>
+            <textarea name="description" id="description" placeholder="Опишите модель..." required></textarea>
             <label for="files">Прикрепить файлы</label>
             <input type="file" name="files" id="files" multiple style="background:#0d1117; border:1px solid #30363d; border-radius:6px; color:#e1e4e8; padding:8px; margin-bottom:12px; width:100%;">
             <button type="submit">Создать заказ</button>
@@ -147,7 +147,7 @@
             <thead>
                 <tr>
                     <th>№</th>
-                    <th>Описание</th>
+                    <th>Описание модели</th>
                     <th>Статус</th>
                     <th>Цена</th>
                     <th>Создан</th>

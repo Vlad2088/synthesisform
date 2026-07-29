@@ -131,7 +131,7 @@
         <h2>Создать новый заказ</h2>
         <form method="post" class="order-form">
             {% csrf_token %}
-            <label for="description">Описание заказа</label>
+            <label for="description">Описание модели</label>
             <textarea name="description" id="description" placeholder="Опишите, что нужно напечатать..." required></textarea>
             <button type="submit">Создать заказ</button>
         </form>

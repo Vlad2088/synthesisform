@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Создать заказ — Кабинет оператора</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1d23; color: #c9d1d9; min-height: 100vh; }
+  .nav { background: #21262d; padding: 12px 24px; border-bottom: 1px solid #30363d; display: flex; gap: 20px; align-items: center; }
+  .nav a { color: #58a6ff; text-decoration: none; font-size: 14px; }
+  .nav a:hover { text-decoration: underline; }
+  .container { max-width: 600px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 24px; margin-bottom: 20px; color: #f0f6fc; }
+  form { background: #21262d; border: 1px solid #30363d; border-radius: 8px; padding: 20px; }
+  label { display: block; margin-bottom: 6px; color: #8b949e; font-size: 14px; }
+  textarea, select, input { width: 100%; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: #c9d1d9; padding: 8px; margin-bottom: 16px; font-size: 14px; }
+  textarea { height: 80px; resize: vertical; }
+  .btn-primary { padding: 10px 24px; background: #238636; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  .btn-primary:hover { background: #2ea043; }
+  .btn-secondary { padding: 10px 24px; background: #30363d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 6px; text-decoration: none; font-size: 14px; display: inline-block; }
+  .btn-secondary:hover { border-color: #58a6ff; color: #58a6ff; }
+  .messages { margin-bottom: 16px; }
+  .messages .error { color: #f85149; background: #da363322; border: 1px solid #da3633; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+  <div class="nav">
+    <a href="{% url 'operators:operator_dashboard' %}"> Дашборд</a>
+    <a href="{% url 'operators:operator_orders' %}"> Заказы</a>
+    <a href="{% url 'operators:operator_printers' %}">️ Принтеры</a>
+    <a href="{% url 'operators:operator_materials' %}"> Склад</a>
+    <a href="{% url 'operators:operator_customers' %}"> Заказчики</a>
+    <a href="{% url 'operators:operator_history' %}"> История</a>
+    <span style="flex:1"></span>
+    <a href="{% url 'logout' %}"> Выйти</a>
+  </div>
+  <div class="container">
+    <h1>➕ Создать новый заказ</h1>
+    {% if messages %}
+    <div class="messages">
+      {% for msg in messages %}
+        <div class="{{ msg.tags }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <label for="customer">Заказчик</label>
+      <select name="customer" id="customer" required>
+        <option value="">— Выберите заказчика —</option>
+        {% for c in customers %}
+          <option value="{{ c.id }}">{{ c.name|default:c.user.username }}</option>
+        {% endfor %}
+      </select>
+      <label for="description">Описание модели</label>
+      <textarea name="description" id="description" placeholder="Опишите модель..." required></textarea>
+      <label for="printer">Принтер (необязательно)</label>
+      <select name="printer" id="printer">
+        <option value="">— Не назначен —</option>
+        {% for p in printers %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+        {% endfor %}
+      </select>
+      <label for="price">Стоимость (₽)</label>
+      <input type="number" name="price" id="price" placeholder="0.00" step="0.01" min="0">
+      <label for="print_time">Время изготовления (мин)</label>
+      <input type="number" name="print_time" id="print_time" placeholder="0" min="0">
+      <label for="files">Файлы (STL, чертежи)</label>
+      <input type="file" name="files" id="files" multiple style="display:block; margin-bottom:16px; color:#c9d1d9;">
+
+      <button type="submit" class="btn"> Создать заказ</button>
+      <a href="{% url 'operators:operator_orders' %}" class="btn-secondary" style="margin-left:8px;">Отмена</a>
+    </form>
+  </div>
+</body>
+</html>

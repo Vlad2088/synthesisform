@@ -34,10 +34,6 @@ class Printer(models.Model):
     name = models.CharField('Название', max_length=100)
     model = models.CharField('Модель', max_length=100, blank=True)
     status = models.CharField('Статус', max_length=20, choices=STATUS_CHOICES, default='idle')
-    loaded_material = models.ForeignKey(
-        Material, on_delete=models.SET_NULL, null=True, blank=True,
-        verbose_name='Заправленный материал', related_name='printers'
-    )
     created_at = models.DateTimeField('Создан', auto_now_add=True)
 
     class Meta:
@@ -70,7 +66,7 @@ class Order(models.Model):
         Customer, on_delete=models.CASCADE,
         related_name='orders', verbose_name='Заказчик'
     )
-    description = models.TextField(verbose_name='Описание заказа')
+    description = models.TextField(verbose_name='Описание модели')
     price = models.DecimalField('Стоимость', max_digits=10, decimal_places=2, null=True, blank=True)
     estimated_time_min = models.PositiveIntegerField('Время изготовления (мин)', null=True, blank=True)
     printer = models.ForeignKey(
@@ -89,6 +85,7 @@ class Order(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Создан')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Обновлён')
+    comment = models.TextField('Комментарий', blank=True)
 
     class Meta:
         verbose_name = 'Заказ'
@@ -111,7 +108,8 @@ class PrintJob(models.Model):
 
     name = models.CharField('Название задания', max_length=200)
     printer = models.ForeignKey(
-        Printer, on_delete=models.CASCADE, verbose_name='Принтер', related_name='jobs'
+        Printer, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Принтер', related_name='jobs'
     )
     material = models.ForeignKey(
         Material, on_delete=models.SET_NULL, null=True, verbose_name='Материал', related_name='jobs'

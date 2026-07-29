@@ -4,6 +4,7 @@ from . import views
 app_name = 'operators'
 
 urlpatterns = [
+    path('create/', views.create_order, name='operator_create_order'),
     path('', views.dashboard, name='operator_dashboard'),
     path('orders/', views.order_list, name='operator_orders'),
     path('orders/<int:order_id>/', views.order_detail, name='operator_order_detail'),
