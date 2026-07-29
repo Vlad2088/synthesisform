@@ -1,9 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.models import User
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from printerfarm.models import Material, Printer, Order, PrintJob
+from printerfarm.models import Material, Order, OrderFile, Printer, PrintJob
 from accounts.models import Customer
+import datetime
 
 
 def staff_required(view_func):
@@ -35,6 +37,57 @@ def dashboard(request):
         'low_materials': low_materials,
     }
     return render(request, 'operators/dashboard.html', context)
+
+
+@staff_required
+def create_order(request):
+    """Создание заказа оператором вручную."""
+    customers = Customer.objects.select_related('user').all()
+    printers = Printer.objects.all()
+    if request.method == 'POST':
+        customer_id = request.POST.get('customer', '')
+        description = request.POST.get('description', '').strip()
+        if not customer_id or not description:
+            messages.error(request, 'Укажите заказчика и описание модели.')
+            return redirect('operators:operator_create_order')
+        try:
+            customer = Customer.objects.get(id=customer_id)
+        except Customer.DoesNotExist:
+            messages.error(request, 'Заказчик не найден.')
+            return redirect('operators:operator_create_order')
+        order = Order.objects.create(
+            customer=customer,
+            description=description,
+            status='new'
+        )
+        printer_id = request.POST.get('printer', '')
+        if printer_id:
+            try:
+                order.printer = Printer.objects.get(id=printer_id)
+                order.save()
+            except Printer.DoesNotExist:
+                pass
+        price = request.POST.get('price', '').strip()
+        if price:
+            try:
+                order.price = float(price)
+                order.save()
+            except ValueError:
+                pass
+        print_time = request.POST.get('print_time', '').strip()
+        if print_time:
+            try:
+                order.estimated_time_min = int(print_time)
+                order.save()
+            except ValueError:
+                pass
+        files = request.FILES.getlist('files')
+        for f in files:
+            OrderFile.objects.create(order=order, file=f)
+        messages.success(request, f'Заказ #{order.id} создан.')
+        return redirect('operators:operator_order_detail', order_id=order.id)
+    context = {'customers': customers, 'printers': printers}
+    return render(request, 'operators/create_order.html', context)
 
 
 @staff_required
@@ -81,7 +134,11 @@ def order_detail(request, order_id):
             if 'printer_id' in request.POST:
                 printer_id = request.POST['printer_id'].strip()
                 order.printer = Printer.objects.get(id=printer_id) if printer_id else None
+            order.comment = request.POST.get('comment', '').strip()
             order.save()
+            files = request.FILES.getlist('files')
+            for f in files:
+                OrderFile.objects.create(order=order, file=f)
             messages.success(request, 'Заказ обновлён.')
             return redirect('operators:operator_order_detail', order_id=order.id)
 
@@ -134,7 +191,7 @@ def printer_list(request):
         return redirect('operators:operator_printers')
 
     status_filter = request.GET.get('status', '')
-    printers = Printer.objects.select_related('loaded_material').all()
+    printers = Printer.objects.all()
     if status_filter:
         printers = printers.filter(status=status_filter)
     printers = printers.order_by('name')
@@ -153,8 +210,6 @@ def printer_update(request, printer_id):
 
     if request.method == 'POST':
         printer.status = request.POST.get('status', printer.status)
-        material_id = request.POST.get('loaded_material', '')
-        printer.loaded_material = Material.objects.get(id=material_id) if material_id else None
         printer.save()
         messages.success(request, f'Принтер «{printer.name}» обновлён.')
         return redirect('operators:operator_printers')
@@ -254,7 +309,33 @@ def material_detail(request, material_id):
 
 @staff_required
 def customer_list(request):
-    """Список заказчиков."""
+    """Список заказчиков с возможностью создания."""
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        email = request.POST.get('email', '').strip()
+        notes = request.POST.get('notes', '').strip()
+        if not name:
+            messages.error(request, 'Укажите имя заказчика.')
+            return redirect('operators:operator_customers')
+        username = email if email else f'customer_{User.objects.count() + 1}'
+        user, created = User.objects.get_or_create(username=username, defaults={'email': email})
+        if created and email:
+            user.email = email
+            user.save()
+        if created and not email:
+            user.set_unusable_password()
+            user.save()
+        customer, created = Customer.objects.get_or_create(user=user, defaults={'name': name, 'phone': phone, 'notes': notes})
+        if not created:
+            customer.name = name
+            customer.phone = phone
+            customer.notes = notes
+            customer.save()
+            messages.success(request, f'Заказчик «{name}» обновлён.')
+        else:
+            messages.success(request, f'Заказчик «{name}» создан.')
+        return redirect('operators:operator_customers')
     customers = Customer.objects.select_related('user').all().order_by('name')
     context = {'customers': customers}
     return render(request, 'operators/customer_list.html', context)

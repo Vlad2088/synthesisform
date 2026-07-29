@@ -68,7 +68,6 @@
           <th>Название</th>
           <th>Модель</th>
           <th>Статус</th>
-          <th>Материал</th>
           <th></th>
         </tr>
       </thead>
@@ -86,13 +85,6 @@
               <span class="indicator indicator-maintenance"></span> Обслуживание
             {% else %}
               {{ printer.get_status_display }}
-            {% endif %}
-          </td>
-          <td>
-            {% if printer.loaded_material %}
-              <span class="material-tag">{{ printer.loaded_material.name }} {{ printer.loaded_material.color }}</span>
-            {% else %}
-              <span style="color:#8b949e;">не заправлен</span>
             {% endif %}
           </td>
           <td>

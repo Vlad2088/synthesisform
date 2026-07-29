@@ -41,6 +41,7 @@
   </div>
   <div class="container">
     <h1> Список заказов</h1>
+    <a href="{% url 'operators:operator_create_order' %}" style="display:inline-block;padding:8px 20px;background:#238636;color:white;border-radius:6px;text-decoration:none;margin-bottom:16px;font-size:14px;">➕ Создать заказ</a>
     <div class="filters">
       <a href="?status=" class="{% if not current_status %}active{% endif %}">Все</a>
       <a href="?status=new" class="{% if current_status == 'new' %}active{% endif %}">Новые</a>
@@ -52,7 +53,7 @@
         <tr>
           <th>ID</th>
           <th>Заказчик</th>
-          <th>Описание</th>
+          <th>Описание модели</th>
           <th>Статус</th>
           <th>Дата</th>
         </tr>

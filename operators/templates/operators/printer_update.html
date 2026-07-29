@@ -59,12 +59,6 @@
       {% elif printer.status == 'error' %}❌ Ошибка
       {% elif printer.status == 'maintenance' %} Обслуживание
       {% else %}{{ printer.get_status_display }}{% endif %}<br>
-      <span>Заправленный материал:</span>
-      {% if printer.loaded_material %}
-        <span class="material-tag">{{ printer.loaded_material.name }} {{ printer.loaded_material.color }}</span>
-      {% else %}
-        не заправлен
-      {% endif %}
     </div>
 
     <form method="post">
@@ -78,15 +72,6 @@
         <option value="maintenance" {% if printer.status == 'maintenance' %}selected{% endif %}> Обслуживание</option>
       </select>
 
-      <label for="id_material">Заправленный материал</label>
-      <select name="loaded_material" id="id_material">
-        <option value="">— Не заправлен —</option>
-        {% for material in materials %}
-        <option value="{{ material.id }}" {% if printer.loaded_material.id == material.id %}selected{% endif %}>
-          {{ material.name }} ({{ material.color }}) — {{ material.stock_grams }} г
-        </option>
-        {% endfor %}
-      </select>
 
       <button type="submit" class="btn"> Сохранить настройки</button>
     </form>

@@ -13,7 +13,7 @@ class MaterialAdmin(admin.ModelAdmin):
 
 @admin.register(Printer)
 class PrinterAdmin(admin.ModelAdmin):
-    list_display = ('name', 'model', 'status', 'loaded_material')
+    list_display = ('name', 'model', 'status')
     list_filter = ('status',)
     search_fields = ('name',)
     

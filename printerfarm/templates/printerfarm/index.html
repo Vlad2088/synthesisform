@@ -78,7 +78,7 @@
                     <th>Название</th>
                     <th>Модель</th>
                     <th>Статус</th>
-                    <th>Заправлен</th>
+
                 </tr>
             </thead>
             <tbody>
@@ -91,7 +91,6 @@
                             {{ printer.get_status_display }}
                         </span>
                     </td>
-                    <td>{{ printer.loaded_material|default:"—" }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
