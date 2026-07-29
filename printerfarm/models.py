@@ -21,6 +21,27 @@ class Material(models.Model):
         return f'{self.name} ({self.color})' if self.color else self.name
 
 
+class GlobalSettings(models.Model):
+    """Глобальные настройки (singleton)."""
+    hourly_rate = models.DecimalField('Цена часа работы (₽)', max_digits=10, decimal_places=2, default=0)
+
+    class Meta:
+        verbose_name = 'Глобальные настройки'
+        verbose_name_plural = 'Глобальные настройки'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return 'Глобальные настройки'
+
+
 class Printer(models.Model):
     """3D-принтер"""
     STATUS_CHOICES = [
@@ -86,6 +107,8 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Создан')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Обновлён')
     comment = models.TextField('Комментарий', blank=True)
+    material_used_grams = models.FloatField('Списано материала (грамм)', null=True, blank=True)
+    material_cost_per_gram = models.DecimalField('Себестоимость грамма материала', max_digits=8, decimal_places=4, null=True, blank=True)
 
     class Meta:
         verbose_name = 'Заказ'
