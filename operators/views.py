@@ -3,9 +3,21 @@ from django.contrib.auth.models import User
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from printerfarm.models import Material, Order, OrderFile, Printer, PrintJob
+from printerfarm.models import Material, Order, OrderFile, Printer, PrintJob, GlobalSettings
 from accounts.models import Customer
 import datetime
+
+
+def _recalc_order_price(order):
+    """Пересчитывает цену заказа по формуле: работа + материал."""
+    settings = GlobalSettings.load()
+    hourly_rate = settings.hourly_rate
+    if not hourly_rate or not order.estimated_time_min:
+        return
+    hours = order.estimated_time_min / 60.0
+    work_cost = float(hourly_rate) * hours
+    material_cost = float(order.material_cost_per_gram or 0) * (order.material_used_grams or 0)
+    order.price = round(work_cost + material_cost, 2)
 
 
 def staff_required(view_func):
@@ -121,20 +133,22 @@ def order_detail(request, order_id):
             if new_status == 'ready':
                 new_status = 'done'
             order.status = new_status
-            price = request.POST.get('price', '').strip()
-            if price:
-                order.price = price
-            print_time = request.POST.get('print_time', '').strip()
-            if print_time:
+            print_hours = request.POST.get('print_hours', '').strip()
+            print_minutes = request.POST.get('print_minutes', '').strip()
+            if print_hours or print_minutes:
                 try:
-                    order.estimated_time_min = int(print_time)
+                    order.estimated_time_min = int(print_hours or 0) * 60 + int(print_minutes or 0)
                 except ValueError:
-                    messages.error(request, 'Время должно быть числом (минуты).')
+                    messages.error(request, 'Часы и минуты должны быть целыми числами.')
                     return redirect('operators:operator_order_detail', order_id=order.id)
             if 'printer_id' in request.POST:
                 printer_id = request.POST['printer_id'].strip()
                 order.printer = Printer.objects.get(id=printer_id) if printer_id else None
-            order.comment = request.POST.get('comment', '').strip()
+            comment = request.POST.get('comment', '').strip()
+            if comment:
+                order.comment = comment
+            if print_hours or print_minutes:
+                _recalc_order_price(order)
             order.save()
             files = request.FILES.getlist('files')
             for f in files:
@@ -160,7 +174,11 @@ def order_detail(request, order_id):
                     )
                     if order.status == 'new':
                         order.status = 'in_progress'
-                        order.save()
+                    order.material_used_grams = (order.material_used_grams or 0) + grams
+                    if not order.material_cost_per_gram:
+                        order.material_cost_per_gram = material.cost_per_gram
+                    _recalc_order_price(order)
+                    order.save()
                     messages.success(request, f'Задание печати создано. Списано {grams}г материала.')
                 else:
                     messages.error(request, f'Недостаточно материала. Доступно: {material.stock_grams}г')
@@ -168,11 +186,28 @@ def order_detail(request, order_id):
                 messages.error(request, 'Выберите материал и укажите количество граммов.')
             return redirect('operators:operator_order_detail', order_id=order.id)
 
+    global_settings = GlobalSettings.load()
+    work_cost = 0.0
+    material_cost = 0.0
+    if order.estimated_time_min and global_settings.hourly_rate:
+        hours = order.estimated_time_min / 60.0
+        work_cost = float(global_settings.hourly_rate) * hours
+    if order.material_cost_per_gram and order.material_used_grams:
+        material_cost = float(order.material_cost_per_gram) * order.material_used_grams
+
+    print_hours = order.estimated_time_min // 60 if order.estimated_time_min else ''
+    print_minutes = order.estimated_time_min % 60 if order.estimated_time_min else ''
+
     context = {
         'order': order,
         'printers': printers,
         'materials': materials,
         'files': order.files.all(),
+        'global_settings': global_settings,
+        'work_cost': work_cost,
+        'material_cost': material_cost,
+        'print_hours': print_hours,
+        'print_minutes': print_minutes,
     }
     return render(request, 'operators/order_detail.html', context)
 

@@ -65,14 +65,27 @@
       <div class="row"><span class="label">Телефон:</span><span class="value">{{ order.customer.phone|default:"—" }}</span></div>
       <div class="row"><span class="label">Email:</span><span class="value">{{ order.customer.user.email|default:"—" }}</span></div>
       <div class="row"><span class="label">Описание:</span><span class="value">{{ order.description }}</span></div>
-      <div class="row"><span class="label">Цена:</span><span class="value">{{ order.price|default:"—" }} ₽</span></div>
-      <div class="row"><span class="label">Время изготовления:</span><span class="value">{{ order.estimated_time_min|default:"—" }} мин</span></div>
+      <div class="row"><span class="label">Стоимость заказа:</span><span class="value">{{ order.price|default:"—" }} ₽</span></div>
+      {% if order.price and order.estimated_time_min %}
+      {% with settings=global_settings %}
+      <div class="row"><span class="label">Работа:</span><span class="value">{{ work_cost|floatformat:2 }} ₽</span></div>
+      <div class="row"><span class="label">Материал:</span><span class="value">{{ material_cost|floatformat:2 }} ₽</span></div>
+      {% endwith %}
+      {% endif %}
+      <div class="row"><span class="label">Время изготовления:</span><span class="value">
+        {% if print_hours or print_minutes %}
+          {% if print_hours %}{{ print_hours }} ч {% endif %}{{ print_minutes }} мин
+        {% else %}
+          —
+        {% endif %}
+      </span></div>
       <div class="row"><span class="label">Принтер:</span><span class="value">{{ order.printer.name|default:"Не назначен" }}</span></div>
       <div class="row"><span class="label">Создан:</span><span class="value">{{ order.created_at|date:"d.m.Y H:i" }}</span></div>
       <div class="row"><span class="label">Обновлён:</span><span class="value">{{ order.updated_at|date:"d.m.Y H:i" }}</span></div>
       {% if order.comment %}
       <div class="row"><span class="label">Комментарий:</span><span class="value">{{ order.comment }}</span></div>
       {% endif %}
+      <div class="row"><span class="label">Списано материала:</span><span class="value">{{ order.material_used_grams|default:"—" }} г</span></div>
     </div>
 
     <h2> Файлы заказа</h2>
@@ -104,11 +117,17 @@
         <option value="done" {% if order.status == 'done' %}selected{% endif %}>Выполнен</option>
       </select>
 
-      <label for="id_price">Цена (₽)</label>
-      <input type="number" name="price" id="id_price" step="0.01" value="{{ order.price|default:'' }}">
-
       <label for="id_print_time">Время изготовления</label>
-      <input type="text" name="print_time" id="id_print_time" value="{{ order.estimated_time_min|default:'' }}" placeholder="например: 45">
+      <div style="display: flex; gap: 10px;">
+        <div style="flex: 1;">
+          <label for="id_print_hours" style="font-size: 12px;">Часы</label>
+          <input type="number" name="print_hours" id="id_print_hours" min="0" value="{{ print_hours }}" placeholder="0" style="margin-bottom: 0;">
+        </div>
+        <div style="flex: 1;">
+          <label for="id_print_minutes" style="font-size: 12px;">Минуты</label>
+          <input type="number" name="print_minutes" id="id_print_minutes" min="0" max="59" value="{{ print_minutes }}" placeholder="0" style="margin-bottom: 0;">
+        </div>
+      </div>
 
       <label for="id_printer">Назначенный принтер</label>
       <select name="printer_id" id="id_printer">
