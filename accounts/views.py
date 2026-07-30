@@ -28,7 +28,7 @@ class RoleBasedLoginView(LoginView):
 class RegisterView(CreateView):
     form_class = CustomerRegistrationForm
     template_name = 'accounts/register.html'
-    success_url = reverse_lazy('login')
+    success_url = reverse_lazy('accounts:login')
 
     def form_valid(self, form):
         user = form.save()
@@ -105,4 +105,4 @@ def order_edit(request, order_id):
 def logout_view(request):
     """Выход пользователя."""
     logout(request)
-    return redirect('login')
+    return redirect('accounts:login')
